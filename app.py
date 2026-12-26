@@ -51,9 +51,6 @@ class Dashboard(ctk.CTk):
         ).pack(pady=(8, 12))
 
     def _build_preset_section(self):
-        if self.preset_frame is not None:
-            self.preset_frame.destroy()
-
         self.preset_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.preset_frame.pack(pady=10)
 
@@ -166,7 +163,8 @@ class Dashboard(ctk.CTk):
         success, msg = save(name, data)
         messagebox.showinfo("Preset", msg)
         if success:
-            self._build_preset_section()
+            presets = load()
+            self.dropdown.configure(values=list(presets.keys()))
             self.dropdown.set(name)
 
     def _delete_preset(self):
@@ -176,7 +174,10 @@ class Dashboard(ctk.CTk):
         success, msg = delete(name)
         messagebox.showinfo("Preset", msg)
         if success:
-            self._build_preset_section()
+            presets = load()
+            names = list(presets.keys()) or [no_preset_saved]
+            self.dropdown.configure(values=names)
+            self.dropdown.set(names[0])
 
     def _on_close(self):
         self.player.stop()
