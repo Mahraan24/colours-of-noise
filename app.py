@@ -44,6 +44,8 @@ class Dashboard(ctk.CTk):
         self._build()
         # stop audio when the window is closed
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        # keyboard shortcut: Ctrl+Space to toggle play/stop
+        self.bind_all("<Control-space>", lambda e: self._on_play_toggle())
 
     def _build(self):
         ctk.CTkLabel(
@@ -60,7 +62,7 @@ class Dashboard(ctk.CTk):
 
         self.play_btn = ctk.CTkButton(
             self,
-            text=play,
+            text=play + "  (Ctrl+Space)",
             width=180,
             height=40,
             fg_color=SURFACE,
@@ -217,7 +219,7 @@ class Dashboard(ctk.CTk):
             self._on_play()
 
     def _is_playing(self):
-        return self.play_btn.cget("text") == stop
+        return self.play_btn.cget("text").startswith(stop)
 
     def _on_play(self):
         self.player.play()
@@ -258,16 +260,17 @@ class Dashboard(ctk.CTk):
             self.timer_job = None
 
     def _update_play_button(self, playing):
+        suffix = "  (Ctrl+Space)"
         if playing:
             self.play_btn.configure(
-                text=stop,
+                text=stop + suffix,
                 fg_color=RED,
                 hover_color="#8B0000",
                 text_color=TEXT,
             )
         else:
             self.play_btn.configure(
-                text=play,
+                text=play + suffix,
                 fg_color=SURFACE,
                 hover_color=ACCENT,
                 text_color=TEXT,
