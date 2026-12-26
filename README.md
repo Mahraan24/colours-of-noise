@@ -9,10 +9,10 @@ A lightweight standalone desktop noise machine for focus, studies, work, and sle
 1. [Project Overview](#project-overview)
 2. [How It Works](#how-it-works)
 3. [Project Structure](#project-structure)
-4. [Installation & Usage](#installation--usage)
+4. [Installation &amp; Usage](#installation--usage)
 5. [Features](#features)
 6. [Testing](#testing)
-7. [Packaging](#packaging)
+7. [Download](#download)
 8. [License](#license)
 
 ---
@@ -103,6 +103,7 @@ colours-of-noise/
 - `pip install -r requirements.txt`
 
 Dependencies:
+
 - `numpy` — signal generation
 - `sounddevice` — real-time audio output
 - `customtkinter` — desktop UI
@@ -132,17 +133,17 @@ python app.py
 
 ## Features
 
-| Feature | Description |
-|---------|-------------|
-| Three noise types | White, Pink, Brown generated in real time |
-| Blend sliders | Independent 0.0–1.0 weights for each noise type |
-| Volume control | 0–100 slider mapped to a comfortable max volume |
-| Timer + fade-out | Countdown in minutes; fades out at expiry instead of cutting |
-| Presets | Save, load, delete mixes persisted to `presets.json` |
-| Safe shutdown | Audio thread stops on window close |
-| Keyboard shortcuts | `Ctrl+Space` toggles play/stop from anywhere in the window |
-| Thread-safe UI/audio | Lock-protected shared state between UI and audio callback |
-| Test suite | 24 automated pytest tests, no audio hardware needed |
+| Feature              | Description                                                  |
+| -------------------- | ------------------------------------------------------------ |
+| Three noise types    | White, Pink, Brown generated in real time                    |
+| Blend sliders        | Independent 0.0–1.0 weights for each noise type             |
+| Volume control       | 0–100 slider mapped to a comfortable max volume             |
+| Timer + fade-out     | Countdown in minutes; fades out at expiry instead of cutting |
+| Presets              | Save, load, delete mixes persisted to `presets.json`       |
+| Safe shutdown        | Audio thread stops on window close                           |
+| Keyboard shortcuts   | `Ctrl+Space` toggles play/stop from anywhere in the window |
+| Thread-safe UI/audio | Lock-protected shared state between UI and audio callback    |
+| Test suite           | 24 automated pytest tests, no audio hardware needed          |
 
 ---
 
@@ -153,14 +154,15 @@ python app.py
 24 tests across 3 modules:
 
 - **`tests/test_wave_generator.py`** (9 tests)
+
   - Shape and dtype (`float32`) for white/pink/brown
   - No clipping (`max |amplitude| <= 1.0`)
   - Non-zero RMS (signal is present)
   - Three noise types are mutually different
   - Reproducible with a fixed numpy seed
   - Custom sample counts respected
-
 - **`tests/test_sound_generator.py`** (8 tests)
+
   - Play/stop state machine
   - Double-play is ignored (same thread reused)
   - Blend weights normalise to sum = 1.0
@@ -168,8 +170,8 @@ python app.py
   - All-zero blend silences all outputs
   - Volume and timer setters
   - Default blend is brown
-
 - **`tests/test_preset_manager.py`** (7 tests)
+
   - Save/load round-trip
   - Duplicate preset rejection
   - Delete and delete-missing
@@ -190,24 +192,11 @@ No audio hardware, speakers, or microphone is required — `sounddevice` is mock
 
 ---
 
-## Packaging as a Standalone Installer
+## Download
 
-You can bundle the app into a single `.exe` (Windows) so users can run it without installing Python or any dependencies.
+Grab the standalone Windows executable from the [GitHub Releases](https://github.com/Mahraan24/colours-of-noise/releases) page: [Download colours-of-noise.exe (v1)](https://github.com/Mahraan24/colours-of-noise/releases/latest/download/colours-of-noise.exe)
 
-### PyInstaller (recommended)
-
-```bash
-pip install pyinstaller
-pyinstaller --onefile --windowed --name "colours-of-noise" app.py
-```
-
-- `--onefile` bundles everything into one `.exe`
-- `--windowed` hides the console terminal when running
-- Output goes to `dist/colours-of-noise.exe`
-
-You can add an icon with `--icon=icon.ico`.
-
-The bundled `.exe` includes Python, `numpy`, `sounddevice`, `customtkinter`, and `matplotlib` — users just double-click to run. Test the built `.exe` on a clean machine (no Python installed) before distributing. `presets.json` will be created next to the `.exe` on first save.
+Just download and double-click — no Python or dependencies required.
 
 ---
 
