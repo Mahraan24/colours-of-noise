@@ -246,13 +246,56 @@ No audio hardware, speakers, or microphone is required — `sounddevice` is mock
 
 ---
 
-## Future Improvements
+## Packaging as a Standalone Installer
 
-- System tray icon so the app can run minimised.
-- Additional noise types (e.g., blue, violet, grey).
-- Real-time spectrum visualiser.
-- Preset import/export and sharing.
-- Packaging as a standalone installer (PyInstaller / cx_Freeze).
+You can bundle the app into a single `.exe` (Windows) so users can run it without installing Python or any dependencies.
+
+### Option 1: PyInstaller (recommended)
+
+```bash
+# Install PyInstaller
+pip install pyinstaller
+
+# Build a single-file executable
+pyinstaller --onefile --windowed --name "colours-of-noise" app.py
+```
+
+- `--onefile` bundles everything into one `.exe`
+- `--windowed` hides the console terminal when running
+- Output goes to `dist/colours-of-noise.exe`
+
+You can add an icon with `--icon=icon.ico`.
+
+### Option 2: cx_Freeze
+
+```bash
+pip install cx_freeze
+```
+
+Create a `setup.py`:
+
+```python
+from cx_Freeze import setup, Executable
+
+setup(
+    name="colours-of-noise",
+    version="1.0",
+    description="Desktop noise machine",
+    executables=[Executable("app.py", base="Win32GUI")]
+)
+```
+
+Then build:
+
+```bash
+python setup.py build
+```
+
+### Notes
+
+- The bundled `.exe` includes Python, `numpy`, `sounddevice`, `customtkinter`, and `matplotlib` — users just double-click to run.
+- Test the built `.exe` on a clean machine (no Python installed) before distributing.
+- `presets.json` will be created next to the `.exe` on first save.
 
 ---
 
