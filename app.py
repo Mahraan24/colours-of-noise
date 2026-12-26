@@ -4,7 +4,7 @@ from tkinter import messagebox
 from config import *
 from sound_engine.sound_generator import NoisePlayer
 from utils.preset_manager import load, save, delete
-from utils.ux_controls import make_divider, make_section_label, make_slider, make_play_button
+from utils.ux_controls import make_divider, make_section_label, make_slider
 
 
 class Dashboard(ctk.CTk):
@@ -34,23 +34,20 @@ class Dashboard(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _build(self):
-        self.scroll = ctk.CTkScrollableFrame(self, fg_color=BG)
-        self.scroll.pack(fill="both", expand=True)
-
         ctk.CTkLabel(
-            self.scroll, text=title, font=FONT_BOLD, text_color=TEXT
+            self, text=title, font=FONT_BOLD, text_color=TEXT
         ).pack(pady=(16, 4))
 
-        make_divider(self.scroll)
+        make_divider(self)
 
         self._create_noise_section()
 
-        make_divider(self.scroll)
+        make_divider(self)
 
         self._build_preset_section()
 
         self.play_btn = ctk.CTkButton(
-            self.scroll,
+            self,
             text=play,
             width=180,
             height=40,
@@ -64,7 +61,7 @@ class Dashboard(ctk.CTk):
         self.play_btn.pack(pady=12)
 
         self.timer_label = ctk.CTkLabel(
-            self.scroll,
+            self,
             text="",
             font=FONT_SM,
             text_color=TEXT_DIM,
@@ -72,14 +69,14 @@ class Dashboard(ctk.CTk):
         self.timer_label.pack()
 
         ctk.CTkLabel(
-            self.scroll,
+            self,
             text="Closing this window stops the audio.",
             font=FONT_SM,
             text_color=TEXT_DIM
         ).pack(pady=(8, 12))
 
     def _build_preset_section(self):
-        self.preset_frame = ctk.CTkFrame(self.scroll, fg_color="transparent")
+        self.preset_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.preset_frame.pack(pady=10)
 
         presets = load()
@@ -107,7 +104,7 @@ class Dashboard(ctk.CTk):
         ).pack(side="left", padx=6)
 
     def _create_noise_section(self):
-        make_section_label(self.scroll, blend)
+        make_section_label(self, blend)
 
         for label, initial in [
             (white, white_weight),
@@ -115,27 +112,27 @@ class Dashboard(ctk.CTk):
             (brown, brown_weight)
         ]:
             frame, slider = make_slider(
-                self.scroll, label, 0, 1, initial,
+                self, label, 0, 1, initial,
                 on_change=lambda v, l=label: self._on_blend_change(l, v)
             )
             frame.pack(pady=2)
             self._sliders[label] = slider
             self._slider_frames[label] = frame
 
-        make_divider(self.scroll)
-        make_section_label(self.scroll, volume_tx)
+        make_divider(self)
+        make_section_label(self, volume_tx)
         frame, slider = make_slider(
-            self.scroll, "vol", 0, 0.5, min(volume, 0.5),
+            self, "vol", 0, 0.5, min(volume, 0.5),
             on_change=self.on_volume
         )
         frame.pack(pady=2)
         self._sliders["volume"] = slider
         self._slider_frames["volume"] = frame
 
-        make_divider(self.scroll)
-        make_section_label(self.scroll, "timer")
+        make_divider(self)
+        make_section_label(self, "timer")
         frame, slider = make_slider(
-            self.scroll, "min", 0, 60, 0,
+            self, "min", 0, 60, 0,
             on_change=self._on_timer_change,
             unit=" min",
             integer=True
@@ -145,7 +142,7 @@ class Dashboard(ctk.CTk):
         self._slider_frames["timer"] = frame
 
         ctk.CTkLabel(
-            self.scroll,
+            self,
             text="Timer 0 = no timer (plays until Stop). Moving the timer back to 0 mid-countdown cancels the countdown but audio keeps playing.",
             font=FONT_SM,
             text_color=TEXT_DIM,
