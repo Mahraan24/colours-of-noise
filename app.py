@@ -76,6 +76,13 @@ class Dashboard(ctk.CTk):
             text_color=TEXT_DIM
         ).pack(pady=(8, 12))
 
+        ctk.CTkLabel(
+            self,
+            text="Timer 0 = no timer (plays until Stop). Moving the timer back to 0 mid-countdown cancels the countdown but audio keeps playing.",
+            font=FONT_SM,
+            text_color=TEXT_DIM,
+        ).pack(pady=(0, 12))
+
     def _build_preset_section(self):
         self.preset_frame = ctk.CTkFrame(self, fg_color="transparent")
         self.preset_frame.pack(pady=10)
