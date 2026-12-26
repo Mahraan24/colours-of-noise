@@ -15,12 +15,12 @@ timer = None             # seconds, None = no timer
 fade_duration = 60       # seconds before timer expiry to begin gradual fade
 
 # Preset
-max_presets = 8
+max_presets = 5
 
 #ui
 title = "colours of noise"
 appearance_mode = "dark"
-dimension = "720x450"
+dimension = "720x600"
 blend = "blend"
 white = "white"
 pink = "pink"

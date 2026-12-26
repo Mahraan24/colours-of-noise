@@ -4,7 +4,7 @@ from tkinter import messagebox
 from config import *
 from sound_engine.sound_generator import NoisePlayer
 from utils.preset_manager import load, save, delete
-from utils.ux_controls import make_divider, make_section_label, make_slider, make_play_button
+from utils.ux_controls import make_divider, make_section_label, make_slider
 
 
 class Dashboard(ctk.CTk):
@@ -19,6 +19,15 @@ class Dashboard(ctk.CTk):
 
         self.player = NoisePlayer()
         self._sliders = {}
+        self._slider_frames = {}
+
+        self.preset_frame = None
+        self.dropdown = None
+
+        self.play_btn = None
+        self.timer_label = None
+        self.timer_seconds = 0
+        self.timer_job = None
 
         self._build()
         # stop audio when the window is closed
@@ -35,13 +44,45 @@ class Dashboard(ctk.CTk):
 
         make_divider(self)
 
-        preset_frame = ctk.CTkFrame(self, fg_color="transparent")
-        preset_frame.pack(pady=10)
+        self._build_preset_section()
+
+        self.play_btn = ctk.CTkButton(
+            self,
+            text=play,
+            width=180,
+            height=40,
+            fg_color=SURFACE,
+            hover_color=ACCENT,
+            text_color=TEXT,
+            corner_radius=6,
+            font=FONT_BOLD,
+            command=self._on_play_toggle,
+        )
+        self.play_btn.pack(pady=12)
+
+        self.timer_label = ctk.CTkLabel(
+            self,
+            text="",
+            font=FONT_SM,
+            text_color=TEXT_DIM,
+        )
+        self.timer_label.pack()
+
+        ctk.CTkLabel(
+            self,
+            text="Closing this window stops the audio.",
+            font=FONT_SM,
+            text_color=TEXT_DIM
+        ).pack(pady=(8, 12))
+
+    def _build_preset_section(self):
+        self.preset_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.preset_frame.pack(pady=10)
 
         presets = load()
         names = list(presets.keys()) or [no_preset_saved]
         self.dropdown = ctk.CTkOptionMenu(
-            preset_frame,
+            self.preset_frame,
             values=names,
             command=self._on_preset_selected,
             width=200,
@@ -53,24 +94,14 @@ class Dashboard(ctk.CTk):
         self.dropdown.pack(side="left", padx=6)
 
         ctk.CTkButton(
-            preset_frame, text=preset_saved, command=self._save_preset,
+            self.preset_frame, text=preset_saved, command=self._save_preset,
             fg_color=SURFACE, hover_color=ACCENT, text_color=TEXT, width=120
         ).pack(side="left", padx=6)
 
         ctk.CTkButton(
-            preset_frame, text=preset_delete, command=self._delete_preset,
+            self.preset_frame, text=preset_delete, command=self._delete_preset,
             fg_color=RED, hover_color="#A00000", text_color="white", width=120
         ).pack(side="left", padx=6)
-
-        make_play_button(self, self._on_play, self._on_stop).pack(pady=12)
-
-        # close warning label
-        ctk.CTkLabel(
-            self,
-            text="Closing this window stops the audio.",
-            font=FONT_SM,
-            text_color=TEXT_DIM
-        ).pack(pady=(8, 12))
 
     def _create_noise_section(self):
         make_section_label(self, blend)
@@ -86,6 +117,7 @@ class Dashboard(ctk.CTk):
             )
             frame.pack(pady=2)
             self._sliders[label] = slider
+            self._slider_frames[label] = frame
 
         make_divider(self)
         make_section_label(self, volume_tx)
@@ -95,6 +127,7 @@ class Dashboard(ctk.CTk):
         )
         frame.pack(pady=2)
         self._sliders["volume"] = slider
+        self._slider_frames["volume"] = frame
 
         make_divider(self)
         make_section_label(self, "timer")
@@ -106,6 +139,14 @@ class Dashboard(ctk.CTk):
         )
         frame.pack(pady=2)
         self._sliders["timer"] = slider
+        self._slider_frames["timer"] = frame
+
+        ctk.CTkLabel(
+            self,
+            text="Timer 0 = no timer (plays until Stop). Moving the timer back to 0 mid-countdown cancels the countdown but audio keeps playing.",
+            font=FONT_SM,
+            text_color=TEXT_DIM,
+        ).pack(pady=(0, 4))
 
     def _on_blend_change(self, changed_label, value):
         white_v = self._sliders["white"].get()
@@ -117,13 +158,74 @@ class Dashboard(ctk.CTk):
         self.player.set_volume(value)
 
     def _on_timer_change(self, minutes):
-        self.player.set_timer(int(minutes) * 60 if minutes > 0 else None)
+        self.timer_seconds = int(minutes) * 60 if minutes > 0 else 0
+        self.player.set_timer(self.timer_seconds if self.timer_seconds > 0 else None)
+        if self.timer_seconds == 0:
+            self._cancel_countdown()
+            self.timer_label.configure(text="")
+
+    def _on_play_toggle(self):
+        if self._is_playing():
+            self._on_stop()
+        else:
+            self._on_play()
+
+    def _is_playing(self):
+        return self.play_btn.cget("text") == stop
 
     def _on_play(self):
         self.player.play()
+        self._update_play_button(True)
+        if self.timer_seconds > 0:
+            self._start_countdown()
 
     def _on_stop(self):
         self.player.stop()
+        self._cancel_countdown()
+        self._update_play_button(False)
+        self.timer_label.configure(text="")
+
+    def _start_countdown(self):
+        self._cancel_countdown()
+        self._tick()
+
+    def _tick(self):
+        if self.timer_seconds <= 0:
+            self._cancel_countdown()
+            self.timer_label.configure(text="00:00")
+            self._sliders["timer"].set(0)
+            self._slider_frames["timer"].val_label.configure(text="0 min")
+            self.player.stop()
+            self._update_play_button(False)
+            return
+        mins, secs = divmod(self.timer_seconds, 60)
+        self.timer_label.configure(text=f"{mins:02d}:{secs:02d}")
+        minutes_left = max(0, self.timer_seconds // 60)
+        self._sliders["timer"].set(minutes_left)
+        self._slider_frames["timer"].val_label.configure(text=f"{minutes_left} min")
+        self.timer_seconds -= 1
+        self.timer_job = self.after(1000, self._tick)
+
+    def _cancel_countdown(self):
+        if self.timer_job is not None:
+            self.after_cancel(self.timer_job)
+            self.timer_job = None
+
+    def _update_play_button(self, playing):
+        if playing:
+            self.play_btn.configure(
+                text=stop,
+                fg_color=RED,
+                hover_color="#8B0000",
+                text_color=TEXT,
+            )
+        else:
+            self.play_btn.configure(
+                text=play,
+                fg_color=SURFACE,
+                hover_color=ACCENT,
+                text_color=TEXT,
+            )
 
     def _on_preset_selected(self, name):
         if name == no_preset_saved:
@@ -137,9 +239,15 @@ class Dashboard(ctk.CTk):
         self._sliders[brown].set(data[brown])
         self._sliders["volume"].set(data["volume"])
         self._sliders["timer"].set(data["timer"])
+        self._slider_frames[white].val_label.configure(text=f"{data[white]:.2f}")
+        self._slider_frames[pink].val_label.configure(text=f"{data[pink]:.2f}")
+        self._slider_frames[brown].val_label.configure(text=f"{data[brown]:.2f}")
+        self._slider_frames["volume"].val_label.configure(text=f"{data['volume']:.2f}")
+        self._slider_frames["timer"].val_label.configure(text=f"{int(data['timer'])} min")
         self.player.set_blend(data[white], data[pink], data[brown])
         self.player.set_volume(data[volume_tx])
         self.player.set_timer(data[timer_tx] * 60 if data[timer_tx] > 0 else None)
+        self.timer_seconds = data["timer"] * 60 if data["timer"] > 0 else 0
         return None
 
     def _save_preset(self):
@@ -159,6 +267,7 @@ class Dashboard(ctk.CTk):
         if success:
             presets = load()
             self.dropdown.configure(values=list(presets.keys()))
+            self.dropdown.set(name)
 
     def _delete_preset(self):
         name = self.dropdown.get()

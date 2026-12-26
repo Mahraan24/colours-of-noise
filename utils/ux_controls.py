@@ -60,6 +60,8 @@ def make_slider(parent, label, from_, to, initial, on_change, unit="", integer=F
     slider.set(initial)
     slider.grid(row=0, column=1)
 
+    frame.val_label = val_label
+
     return frame, slider
 
 
