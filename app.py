@@ -24,6 +24,11 @@ class Dashboard(ctk.CTk):
         self.preset_frame = None
         self.dropdown = None
 
+        self.play_btn = None
+        self.timer_label = None
+        self.timer_seconds = 0
+        self.timer_job = None
+
         self._build()
         # stop audio when the window is closed
         self.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -41,7 +46,27 @@ class Dashboard(ctk.CTk):
 
         self._build_preset_section()
 
-        make_play_button(self, self._on_play, self._on_stop).pack(pady=12)
+        self.play_btn = ctk.CTkButton(
+            self,
+            text=play,
+            width=180,
+            height=40,
+            fg_color=SURFACE,
+            hover_color=ACCENT,
+            text_color=TEXT,
+            corner_radius=6,
+            font=FONT_BOLD,
+            command=self._on_play_toggle,
+        )
+        self.play_btn.pack(pady=12)
+
+        self.timer_label = ctk.CTkLabel(
+            self,
+            text="",
+            font=FONT_SM,
+            text_color=TEXT_DIM,
+        )
+        self.timer_label.pack()
 
         # close warning label
         ctk.CTkLabel(
@@ -127,13 +152,66 @@ class Dashboard(ctk.CTk):
         self.player.set_volume(value)
 
     def _on_timer_change(self, minutes):
-        self.player.set_timer(int(minutes) * 60 if minutes > 0 else None)
+        self.timer_seconds = int(minutes) * 60 if minutes > 0 else 0
+        self.player.set_timer(self.timer_seconds if self.timer_seconds > 0 else None)
+        if self.timer_seconds == 0:
+            self._cancel_countdown()
+            self.timer_label.configure(text="")
+
+    def _on_play_toggle(self):
+        if self._is_playing():
+            self._on_stop()
+        else:
+            self._on_play()
+
+    def _is_playing(self):
+        return self.play_btn.cget("text") == stop
 
     def _on_play(self):
         self.player.play()
+        self._update_play_button(True)
+        if self.timer_seconds > 0:
+            self._start_countdown()
 
     def _on_stop(self):
         self.player.stop()
+        self._cancel_countdown()
+        self._update_play_button(False)
+        self.timer_label.configure(text="")
+
+    def _start_countdown(self):
+        self._cancel_countdown()
+        self._tick()
+
+    def _tick(self):
+        if self.timer_seconds <= 0:
+            self._on_stop()
+            return
+        mins, secs = divmod(self.timer_seconds, 60)
+        self.timer_label.configure(text=f"{mins:02d}:{secs:02d}")
+        self.timer_seconds -= 1
+        self.timer_job = self.after(1000, self._tick)
+
+    def _cancel_countdown(self):
+        if self.timer_job is not None:
+            self.after_cancel(self.timer_job)
+            self.timer_job = None
+
+    def _update_play_button(self, playing):
+        if playing:
+            self.play_btn.configure(
+                text=stop,
+                fg_color=RED,
+                hover_color="#8B0000",
+                text_color=TEXT,
+            )
+        else:
+            self.play_btn.configure(
+                text=play,
+                fg_color=SURFACE,
+                hover_color=ACCENT,
+                text_color=TEXT,
+            )
 
     def _on_preset_selected(self, name):
         if name == no_preset_saved:
@@ -155,6 +233,7 @@ class Dashboard(ctk.CTk):
         self.player.set_blend(data[white], data[pink], data[brown])
         self.player.set_volume(data[volume_tx])
         self.player.set_timer(data[timer_tx] * 60 if data[timer_tx] > 0 else None)
+        self.timer_seconds = data["timer"] * 60 if data["timer"] > 0 else 0
         return None
 
     def _save_preset(self):
