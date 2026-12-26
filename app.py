@@ -185,10 +185,18 @@ class Dashboard(ctk.CTk):
 
     def _tick(self):
         if self.timer_seconds <= 0:
-            self._on_stop()
+            self._cancel_countdown()
+            self.timer_label.configure(text="00:00")
+            self._sliders["timer"].set(0)
+            self._slider_frames["timer"].val_label.configure(text="0 min")
+            self.player.stop()
+            self._update_play_button(False)
             return
         mins, secs = divmod(self.timer_seconds, 60)
         self.timer_label.configure(text=f"{mins:02d}:{secs:02d}")
+        minutes_left = max(0, self.timer_seconds // 60)
+        self._sliders["timer"].set(minutes_left)
+        self._slider_frames["timer"].val_label.configure(text=f"{minutes_left} min")
         self.timer_seconds -= 1
         self.timer_job = self.after(1000, self._tick)
 
