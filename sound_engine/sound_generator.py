@@ -137,7 +137,7 @@ class NoisePlayer:
         with self._lock:
             if total == 0:
                 self._white_weight = 0.0
-                self._pink_weight = 1.0
+                self._pink_weight = 0.0
                 self._brown_weight = 0.0
             else:
                 self._white_weight = white / total
