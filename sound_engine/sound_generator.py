@@ -101,6 +101,8 @@ class NoisePlayer:
             start_time = time.time()
             while not self._stop_event.is_set():
                 elapsed_ref[0] = time.time() - start_time
+                with self._lock:
+                    timer = self._timer
                 if timer is not None and elapsed_ref[0] >= timer:
                     break
                 self._stop_event.wait(timeout=0.1)
