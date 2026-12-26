@@ -136,8 +136,10 @@ class Dashboard(ctk.CTk):
         make_divider(self)
         make_section_label(self, volume_tx)
         frame, slider = make_slider(
-            self, "vol", 0, 0.5, min(volume, 0.5),
-            on_change=self.on_volume
+            self, "vol", 0, 100, int(volume * 200),
+            on_change=self.on_volume,
+            integer=True,
+            unit="",
         )
         frame.pack(pady=2)
         self._sliders["volume"] = slider
@@ -199,7 +201,7 @@ class Dashboard(ctk.CTk):
         self.player.set_blend(white_v, pink_v, brown_v)
 
     def on_volume(self, value):
-        self.player.set_volume(value)
+        self.player.set_volume(value / 200)
 
     def _on_timer_change(self, minutes):
         self.timer_seconds = int(minutes) * 60 if minutes > 0 else 0
@@ -289,7 +291,7 @@ class Dashboard(ctk.CTk):
         self._slider_frames["volume"].val_label.configure(text=f"{data['volume']:.2f}")
         self._slider_frames["timer"].val_label.configure(text=f"{int(data['timer'])} min")
         self.player.set_blend(data[white], data[pink], data[brown])
-        self.player.set_volume(data[volume_tx])
+        self.player.set_volume(data[volume_tx] / 200)
         self.player.set_timer(data[timer_tx] * 60 if data[timer_tx] > 0 else None)
         self.timer_seconds = data["timer"] * 60 if data["timer"] > 0 else 0
         return None

@@ -8,7 +8,7 @@ pink_weight = 0.0
 brown_weight = 1.0
 
 # Playback defaults
-volume = 0.6             # 0.0 to 1.0
+volume = 0.3             # 0.0 to 1.0 (comfortable default)
 timer = None             # seconds, None = no timer
 
 # Fade out
