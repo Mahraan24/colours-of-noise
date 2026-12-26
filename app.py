@@ -19,6 +19,7 @@ class Dashboard(ctk.CTk):
 
         self.player = NoisePlayer()
         self._sliders = {}
+        self._slider_frames = {}
 
         self.preset_frame = None
         self.dropdown = None
@@ -92,6 +93,7 @@ class Dashboard(ctk.CTk):
             )
             frame.pack(pady=2)
             self._sliders[label] = slider
+            self._slider_frames[label] = frame
 
         make_divider(self)
         make_section_label(self, volume_tx)
@@ -101,6 +103,7 @@ class Dashboard(ctk.CTk):
         )
         frame.pack(pady=2)
         self._sliders["volume"] = slider
+        self._slider_frames["volume"] = frame
 
         make_divider(self)
         make_section_label(self, "timer")
@@ -112,6 +115,7 @@ class Dashboard(ctk.CTk):
         )
         frame.pack(pady=2)
         self._sliders["timer"] = slider
+        self._slider_frames["timer"] = frame
 
     def _on_blend_change(self, changed_label, value):
         white_v = self._sliders["white"].get()
@@ -143,6 +147,11 @@ class Dashboard(ctk.CTk):
         self._sliders[brown].set(data[brown])
         self._sliders["volume"].set(data["volume"])
         self._sliders["timer"].set(data["timer"])
+        self._slider_frames[white].val_label.configure(text=f"{data[white]:.2f}")
+        self._slider_frames[pink].val_label.configure(text=f"{data[pink]:.2f}")
+        self._slider_frames[brown].val_label.configure(text=f"{data[brown]:.2f}")
+        self._slider_frames["volume"].val_label.configure(text=f"{data['volume']:.2f}")
+        self._slider_frames["timer"].val_label.configure(text=f"{int(data['timer'])} min")
         self.player.set_blend(data[white], data[pink], data[brown])
         self.player.set_volume(data[volume_tx])
         self.player.set_timer(data[timer_tx] * 60 if data[timer_tx] > 0 else None)
