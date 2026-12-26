@@ -28,6 +28,7 @@ Build a simple, reliable, desktop noise generator that:
 - Provides **volume** control and a **countdown timer** with fade-out.
 - Lets the user **save, load, and delete presets** of their favourite mixes.
 - Stops audio **immediately when the application window is closed** (no orphaned audio threads).
+- Provides **keyboard shortcuts** (`Ctrl+Space` to toggle play/stop) for quick control.
 - Is packaged as a single, dependency-light Python desktop app with no external audio hardware required for testing.
 
 ---
@@ -53,9 +54,9 @@ Build a simple, reliable, desktop noise generator that:
 
 - Built with **customtkinter** (modern Tkinter look-and-feel).
 - Three sliders for White / Pink / Brown blend weights (0.0 – 1.0).
-- Volume slider (0.0 – 0.5, finer control than 0–1).
+- Volume slider (0 – 100, mapped to a comfortable 0.0 – 0.5 range so max volume is never deafening).
 - Timer slider (0 – 60 minutes). When Play is pressed with a timer set, an `MM:SS` countdown label appears, the timer slider counts down minute-by-minute, and at `00:00` the audio stops and the button resets to Play.
-- Play/Stop toggle button. Closing the window stops the audio immediately via `WM_DELETE_WINDOW`.
+- Play/Stop toggle button with **`Ctrl+Space`** keyboard shortcut to toggle play/stop from anywhere in the window. Closing the window stops the audio immediately via `WM_DELETE_WINDOW`.
 - Preset section: dropdown, Save, Load, Delete. Presets are persisted to `presets.json` on disk.
 
 ### Configuration (`config.py`)
@@ -114,10 +115,10 @@ python app.py
 ### Using the app
 
 1. Move the **White / Pink / Brown** sliders to mix your noise.
-2. Adjust **Volume** (0.0 – 0.5).
+2. Adjust **Volume** (0 – 100; 100 maps to a comfortable max volume, never deafening).
 3. Set a **Timer** in minutes (optional).
-4. Press **PLAY** — the countdown shows if a timer is set.
-5. Press **STOP** to silence immediately.
+4. Press **PLAY** — or press **`Ctrl+Space`** — to start; the countdown shows if a timer is set.
+5. Press **STOP** — or press **`Ctrl+Space`** again — to silence immediately.
 6. Click **Save Preset** to store the current mix to disk; pick it from the dropdown later and click **Load**.
 7. **Close the window** — audio stops automatically.
 
@@ -129,10 +130,11 @@ python app.py
 |---------|-------------|
 | Three noise types | White, Pink, Brown generated in real time |
 | Blend sliders | Independent 0.0–1.0 weights for each noise type |
-| Volume control | 0.0–0.5 range for smooth, fine adjustments |
+| Volume control | 0–100 slider mapped to a comfortable max volume |
 | Timer + fade-out | Countdown in minutes; fades out at expiry instead of cutting |
 | Presets | Save, load, delete mixes persisted to `presets.json` |
 | Safe shutdown | Audio thread stops on window close |
+| Keyboard shortcuts | `Ctrl+Space` toggles play/stop from anywhere in the window |
 | Thread-safe UI/audio | Lock-protected shared state between UI and audio callback |
 | Test suite | 24 automated pytest tests, no audio hardware needed |
 
@@ -251,7 +253,6 @@ No audio hardware, speakers, or microphone is required — `sounddevice` is mock
 - Real-time spectrum visualiser.
 - Preset import/export and sharing.
 - Packaging as a standalone installer (PyInstaller / cx_Freeze).
-- Keyboard shortcuts for Play/Stop.
 
 ---
 
