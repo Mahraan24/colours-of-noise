@@ -17,6 +17,7 @@ class NoisePlayer:
         self._white_weight = cg.white_weight
         self._brown_weight = cg.brown_weight
         self._pink_weight = cg.pink_weight
+        self._lock = td.Lock()
 
     def _stream_loop(self):
         elapsed_ref = [0.0]
@@ -36,7 +37,6 @@ class NoisePlayer:
         brown_pos = [0]
 
         def callback(outdata, *_):
-            #=====================White=====================
             start_white = white_pos[0]
             end_white = start_white + self._buffer_size
             if end_white <= len(white_loop):
@@ -47,10 +47,8 @@ class NoisePlayer:
                     white_loop[:end_white - len(white_loop)]
                 ])
             white_pos[0] = end_white % len(white_loop)
-            white = chunk * self._white_weight
-            #=====================White=====================
+            white = chunk
 
-            #=====================Pink=====================
             start_pink = pink_pos[0]
             end_pink = start_pink + self._buffer_size
             if end_pink <= len(pink_loop):
@@ -61,10 +59,8 @@ class NoisePlayer:
                     pink_loop[:end_pink - len(pink_loop)]
                 ])
             pink_pos[0] = end_pink % len(pink_loop)
-            pink = chunk * self._pink_weight
-            #=====================Pink=====================
+            pink = chunk
 
-            #=====================Brown=====================
             start_brown = brown_pos[0]
             end_brown = start_brown + self._buffer_size
             if end_brown <= len(brown_loop):
@@ -75,15 +71,19 @@ class NoisePlayer:
                     brown_loop[:end_brown - len(brown_loop)]
                 ])
             brown_pos[0] = end_brown % len(brown_loop)
-            brown = chunk * self._brown_weight
-            #=====================Brown=====================
+            brown = chunk
 
-            buffer = (white + pink + brown) * self._volume
+            with self._lock:
+                vw, vp, vb = self._white_weight, self._pink_weight, self._brown_weight
+                vol = self._volume
+                timer = self._timer
+
+            buffer = (white * vw + pink * vp + brown * vb) * vol
             peak = np.max(np.abs(buffer))
             if peak > 1.0:
                 buffer /= peak
-            if self._timer is not None:
-                remaining = self._timer - elapsed_ref[0]
+            if timer is not None:
+                remaining = timer - elapsed_ref[0]
                 if remaining <= cg.fade_duration:
                     fade_scale = max(0.0, remaining / cg.fade_duration)
                     outdata[:] = (buffer * fade_scale).reshape(-1, 1)
@@ -101,7 +101,9 @@ class NoisePlayer:
             start_time = time.time()
             while not self._stop_event.is_set():
                 elapsed_ref[0] = time.time() - start_time
-                if self._timer is not None and elapsed_ref[0] >= self._timer:
+                with self._lock:
+                    timer = self._timer
+                if timer is not None and elapsed_ref[0] >= timer:
                     break
                 self._stop_event.wait(timeout=0.1)
 
@@ -112,7 +114,7 @@ class NoisePlayer:
             return None
         self._playing = True
         self._stop_event.clear()
-        self._thread = td.Thread(target=self._stream_loop,daemon=True)
+        self._thread = td.Thread(target=self._stream_loop, daemon=True)
         self._thread.start()
         return None
 
@@ -123,18 +125,21 @@ class NoisePlayer:
         self._playing = False
 
     def set_volume(self, volume):
-        self._volume = volume
+        with self._lock:
+            self._volume = volume
 
     def set_timer(self, seconds):
-        self._timer = seconds
+        with self._lock:
+            self._timer = seconds
 
     def set_blend(self, white, pink, brown):
         total = white + pink + brown
-        if total == 0:
-            self._white_weight = 0.0
-            self._pink_weight = 1.0
-            self._brown_weight = 0.0
-        else:
-            self._white_weight = white / total
-            self._pink_weight = pink / total
-            self._brown_weight = brown / total
+        with self._lock:
+            if total == 0:
+                self._white_weight = 0.0
+                self._pink_weight = 1.0
+                self._brown_weight = 0.0
+            else:
+                self._white_weight = white / total
+                self._pink_weight = pink / total
+                self._brown_weight = brown / total
