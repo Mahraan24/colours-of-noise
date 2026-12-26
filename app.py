@@ -72,6 +72,8 @@ class Dashboard(ctk.CTk):
         )
         self.play_btn.pack(pady=12)
 
+        self._build_visualiser()
+
         self.timer_label = ctk.CTkLabel(
             self,
             text="",
@@ -79,8 +81,6 @@ class Dashboard(ctk.CTk):
             text_color=TEXT_DIM,
         )
         self.timer_label.pack()
-
-        self._build_visualiser()
 
         ctk.CTkLabel(
             self,
