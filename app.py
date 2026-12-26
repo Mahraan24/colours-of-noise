@@ -12,7 +12,7 @@ if "playing" not in st.session_state:
 
 player = st.session_state.player
 
-st.title(cg.title)
+st.warning("Closing the browser tab does not stop audio. Click Stop (or stop the server) to silence it.")
 
 c1, c2, c3 = st.columns(3)
 white = c1.slider("White", 0.0, 1.0, cg.white_weight, 0.01)

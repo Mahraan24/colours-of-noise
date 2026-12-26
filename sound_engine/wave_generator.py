@@ -18,7 +18,7 @@ class Wave:
 
     def white(self) -> np.ndarray:
         wave = self._gaussian()
-        return self._normalise(wave, target=0.07)
+        return self._normalise(wave, target=0.03)
 
     def pink(self) -> np.ndarray:
         steps = self._gaussian()
@@ -26,7 +26,7 @@ class Wave:
         fqs = np.arange(1, len(fft) + 1)
         fft /= np.sqrt(fqs)
         wave = np.fft.irfft(fft, n=self.samples)
-        return self._normalise(wave, target=0.09)
+        return self._normalise(wave, target=0.04)
 
     def brown(self) -> np.ndarray:
         steps = self._gaussian()
