@@ -20,7 +20,7 @@ max_presets = 8
 #ui
 title = "colours of noise"
 appearance_mode = "dark"
-dimension = "720x450"
+dimension = "720x550"
 blend = "blend"
 white = "white"
 pink = "pink"

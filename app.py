@@ -34,20 +34,23 @@ class Dashboard(ctk.CTk):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
     def _build(self):
+        self.scroll = ctk.CTkScrollableFrame(self, fg_color=BG)
+        self.scroll.pack(fill="both", expand=True)
+
         ctk.CTkLabel(
-            self, text=title, font=FONT_BOLD, text_color=TEXT
+            self.scroll, text=title, font=FONT_BOLD, text_color=TEXT
         ).pack(pady=(16, 4))
 
-        make_divider(self)
+        make_divider(self.scroll)
 
         self._create_noise_section()
 
-        make_divider(self)
+        make_divider(self.scroll)
 
         self._build_preset_section()
 
         self.play_btn = ctk.CTkButton(
-            self,
+            self.scroll,
             text=play,
             width=180,
             height=40,
@@ -61,23 +64,22 @@ class Dashboard(ctk.CTk):
         self.play_btn.pack(pady=12)
 
         self.timer_label = ctk.CTkLabel(
-            self,
+            self.scroll,
             text="",
             font=FONT_SM,
             text_color=TEXT_DIM,
         )
         self.timer_label.pack()
 
-        # close warning label
         ctk.CTkLabel(
-            self,
+            self.scroll,
             text="Closing this window stops the audio.",
             font=FONT_SM,
             text_color=TEXT_DIM
         ).pack(pady=(8, 12))
 
     def _build_preset_section(self):
-        self.preset_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.preset_frame = ctk.CTkFrame(self.scroll, fg_color="transparent")
         self.preset_frame.pack(pady=10)
 
         presets = load()
@@ -105,7 +107,7 @@ class Dashboard(ctk.CTk):
         ).pack(side="left", padx=6)
 
     def _create_noise_section(self):
-        make_section_label(self, blend)
+        make_section_label(self.scroll, blend)
 
         for label, initial in [
             (white, white_weight),
@@ -113,27 +115,27 @@ class Dashboard(ctk.CTk):
             (brown, brown_weight)
         ]:
             frame, slider = make_slider(
-                self, label, 0, 1, initial,
+                self.scroll, label, 0, 1, initial,
                 on_change=lambda v, l=label: self._on_blend_change(l, v)
             )
             frame.pack(pady=2)
             self._sliders[label] = slider
             self._slider_frames[label] = frame
 
-        make_divider(self)
-        make_section_label(self, volume_tx)
+        make_divider(self.scroll)
+        make_section_label(self.scroll, volume_tx)
         frame, slider = make_slider(
-            self, "vol", 0, 0.5, min(volume, 0.5),
+            self.scroll, "vol", 0, 0.5, min(volume, 0.5),
             on_change=self.on_volume
         )
         frame.pack(pady=2)
         self._sliders["volume"] = slider
         self._slider_frames["volume"] = frame
 
-        make_divider(self)
-        make_section_label(self, "timer")
+        make_divider(self.scroll)
+        make_section_label(self.scroll, "timer")
         frame, slider = make_slider(
-            self, "min", 0, 60, 0,
+            self.scroll, "min", 0, 60, 0,
             on_change=self._on_timer_change,
             unit=" min",
             integer=True
@@ -143,7 +145,7 @@ class Dashboard(ctk.CTk):
         self._slider_frames["timer"] = frame
 
         ctk.CTkLabel(
-            self,
+            self.scroll,
             text="Timer 0 = no timer (plays until Stop). Moving the timer back to 0 mid-countdown cancels the countdown but audio keeps playing.",
             font=FONT_SM,
             text_color=TEXT_DIM,
