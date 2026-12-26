@@ -21,7 +21,7 @@ brown = c3.slider("Brown", 0.0, 1.0, cg.brown_weight, 0.01)
 
 player.set_blend(white, pink, brown)
 
-volume = st.slider("Volume", 0.0, 1.0, cg.volume, 0.01)
+volume = st.slider("Volume", 0.0, 0.5, min(cg.volume, 0.5), 0.01)
 player.set_volume(volume)
 
 timer_min = st.slider("Timer (min)", 0, 60, 0, 1)
