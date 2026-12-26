@@ -4,3 +4,7 @@ __pycache__/
 presets.json
 .idea/
 .vscode/
+build/
+dist/
+*.spec
+*.exe
