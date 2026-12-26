@@ -299,6 +299,16 @@ python setup.py build
 
 ---
 
+## Download
+
+Grab the standalone Windows executable from the [GitHub Releases](https://github.com/Mahraan24/colours-of-noise/releases) page:
+
+[Download colours-of-noise.exe (v1.0.0)](https://github.com/Mahraan24/colours-of-noise/releases/latest/download/colours-of-noise.exe)
+
+Just download and double-click — no Python or dependencies required.
+
+---
+
 ## License
 
 MIT
