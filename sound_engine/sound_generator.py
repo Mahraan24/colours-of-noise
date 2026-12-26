@@ -18,6 +18,8 @@ class NoisePlayer:
         self._brown_weight = cg.brown_weight
         self._pink_weight = cg.pink_weight
         self._lock = td.Lock()
+        self._latest_buffer = np.zeros(self._buffer_size, dtype=np.float32)
+        self._buffer_lock = td.Lock()
 
     def _stream_loop(self):
         elapsed_ref = [0.0]
@@ -91,6 +93,9 @@ class NoisePlayer:
                     outdata[:] = buffer.reshape(-1, 1)
             else:
                 outdata[:] = buffer.reshape(-1, 1)
+
+            with self._buffer_lock:
+                np.copyto(self._latest_buffer, buffer)
 
         with sd.OutputStream(
                 samplerate=cg.samplerate,

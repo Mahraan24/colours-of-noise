@@ -6,6 +6,13 @@ from sound_engine.sound_generator import NoisePlayer
 from utils.preset_manager import load, save, delete
 from utils.ux_controls import make_divider, make_section_label, make_slider
 
+import matplotlib
+matplotlib.use("TkAgg")
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
+import numpy as np
+import threading as td
+
 
 class Dashboard(ctk.CTk):
 
@@ -28,6 +35,11 @@ class Dashboard(ctk.CTk):
         self.timer_label = None
         self.timer_seconds = 0
         self.timer_job = None
+
+        self.canvas = None
+        self.line = None
+        self.fig = None
+        self.ax = None
 
         self._build()
         # stop audio when the window is closed
@@ -67,6 +79,8 @@ class Dashboard(ctk.CTk):
             text_color=TEXT_DIM,
         )
         self.timer_label.pack()
+
+        self._build_visualiser()
 
         ctk.CTkLabel(
             self,
@@ -147,6 +161,36 @@ class Dashboard(ctk.CTk):
             font=FONT_SM,
             text_color=TEXT_DIM,
         ).pack(pady=(0, 4))
+
+    def _build_visualiser(self):
+        self.fig = Figure(figsize=(6, 2), dpi=100)
+        self.ax = self.fig.add_subplot(111)
+        self.line, = self.ax.plot([], [], lw=1, color=ACCENT)
+        self.ax.set_xlim(0, samplerate / 2)
+        self.ax.set_ylim(-100, 0)
+        self.ax.set_xlabel("Frequency (Hz)", fontsize=9, color=TEXT)
+        self.ax.set_ylabel("Magnitude (dB)", fontsize=9, color=TEXT)
+        self.ax.tick_params(colors=TEXT, labelsize=8)
+        self.ax.grid(True, alpha=0.3, color=DIVIDER)
+        self.fig.patch.set_facecolor(BG)
+        self.ax.set_facecolor(BG)
+
+        self.canvas = FigureCanvasTkAgg(self.fig, master=self)
+        self.canvas.get_tk_widget().pack(pady=(0, 8), fill="x", padx=20)
+
+        self._update_visualiser()
+
+    def _update_visualiser(self):
+        if self.canvas is None or self.line is None:
+            return
+        with self.player._buffer_lock:
+            buf = self.player._latest_buffer.copy()
+        fft = np.abs(np.fft.rfft(buf))
+        freqs = np.fft.rfftfreq(len(buf), 1 / samplerate)
+        magnitude = 20 * np.log10(fft + 1e-10)
+        self.line.set_data(freqs, magnitude)
+        self.canvas.draw_idle()
+        self.after(50, self._update_visualiser)
 
     def _on_blend_change(self, changed_label, value):
         white_v = self._sliders["white"].get()
