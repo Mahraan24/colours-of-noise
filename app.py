@@ -1,60 +1,189 @@
-import streamlit as st
-import config as cg
+import customtkinter as ctk
+import tkinter as tk
+from tkinter import messagebox
+from config import *
 from sound_engine.sound_generator import NoisePlayer
 from utils.preset_manager import load, save, delete
+from utils.ux_controls import make_divider, make_section_label, make_slider, make_play_button
 
-st.set_page_config(page_title=cg.title, layout="centered")
 
-if "player" not in st.session_state:
-    st.session_state.player = NoisePlayer()
-if "playing" not in st.session_state:
-    st.session_state.playing = False
+class Dashboard(ctk.CTk):
 
-player = st.session_state.player
+    def __init__(self):
+        super().__init__()
+        ctk.set_appearance_mode(appearance_mode)
+        self.title(title)
+        self.geometry(dimension)
+        self.configure(fg_color=BG)
+        self.resizable(False, False)
 
-st.warning("Closing the browser tab does not stop audio. Click Stop (or stop the server) to silence it.")
+        self.player = NoisePlayer()
+        self._sliders = {}
 
-c1, c2, c3 = st.columns(3)
-white = c1.slider("White", 0.0, 1.0, cg.white_weight, 0.01)
-pink = c2.slider("Pink", 0.0, 1.0, cg.pink_weight, 0.01)
-brown = c3.slider("Brown", 0.0, 1.0, cg.brown_weight, 0.01)
+        self._build()
+        # stop audio when the window is closed
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
 
-player.set_blend(white, pink, brown)
+    def _build(self):
+        ctk.CTkLabel(
+            self, text=title, font=FONT_BOLD, text_color=TEXT
+        ).pack(pady=(16, 4))
 
-volume = st.slider("Volume", 0.0, 0.5, min(cg.volume, 0.5), 0.01)
-player.set_volume(volume)
+        make_divider(self)
 
-timer_min = st.slider("Timer (min)", 0, 60, 0, 1)
-player.set_timer(timer_min * 60 if timer_min > 0 else None)
+        self._create_noise_section()
 
-colp, cols = st.columns(2)
-if colp.button("Play"):
-    player.play()
-    st.session_state.playing = True
-if cols.button("Stop"):
-    player.stop()
-    st.session_state.playing = False
+        make_divider(self)
 
-st.divider()
-st.subheader("Presets")
-presets = load()
-names = list(presets.keys()) or [cg.no_preset_saved]
-selected = st.selectbox("Preset", names)
-if selected != cg.no_preset_saved and selected in presets:
-    data = presets[selected]
-    if st.button("Load preset"):
-        player.set_blend(data["white"], data["pink"], data["brown"])
-        player.set_volume(data["volume"])
-        player.set_timer(data["timer"] * 60 if data["timer"] > 0 else None)
-        st.success("Loaded")
+        preset_frame = ctk.CTkFrame(self, fg_color="transparent")
+        preset_frame.pack(pady=10)
 
-pname = st.text_input("Preset name")
-if st.button("Save preset"):
-    data = {"white": white, "pink": pink, "brown": brown, "volume": volume, "timer": timer_min}
-    ok, msg = save(pname, data)
-    (st.success if ok else st.error)(msg)
+        presets = load()
+        names = list(presets.keys()) or [no_preset_saved]
+        self.dropdown = ctk.CTkOptionMenu(
+            preset_frame,
+            values=names,
+            command=self._on_preset_selected,
+            width=200,
+            fg_color=SURFACE,
+            button_color=ACCENT,
+            button_hover_color=RED,
+            text_color=TEXT
+        )
+        self.dropdown.pack(side="left", padx=6)
 
-if selected != cg.no_preset_saved:
-    if st.button("Delete preset"):
-        ok, msg = delete(selected)
-        (st.success if ok else st.error)(msg)
+        ctk.CTkButton(
+            preset_frame, text=preset_saved, command=self._save_preset,
+            fg_color=SURFACE, hover_color=ACCENT, text_color=TEXT, width=120
+        ).pack(side="left", padx=6)
+
+        ctk.CTkButton(
+            preset_frame, text=preset_delete, command=self._delete_preset,
+            fg_color=RED, hover_color="#A00000", text_color="white", width=120
+        ).pack(side="left", padx=6)
+
+        make_play_button(self, self._on_play, self._on_stop).pack(pady=12)
+
+        # close warning label
+        ctk.CTkLabel(
+            self,
+            text="Closing this window stops the audio.",
+            font=FONT_SM,
+            text_color=TEXT_DIM
+        ).pack(pady=(8, 12))
+
+    def _create_noise_section(self):
+        make_section_label(self, blend)
+
+        for label, initial in [
+            (white, white_weight),
+            (pink, pink_weight),
+            (brown, brown_weight)
+        ]:
+            frame, slider = make_slider(
+                self, label, 0, 1, initial,
+                on_change=lambda v, l=label: self._on_blend_change(l, v)
+            )
+            frame.pack(pady=2)
+            self._sliders[label] = slider
+
+        make_divider(self)
+        make_section_label(self, volume_tx)
+        frame, slider = make_slider(
+            self, "vol", 0, 0.5, min(volume, 0.5),
+            on_change=self.on_volume
+        )
+        frame.pack(pady=2)
+        self._sliders["volume"] = slider
+
+        make_divider(self)
+        make_section_label(self, "timer")
+        frame, slider = make_slider(
+            self, "min", 0, 60, 0,
+            on_change=self._on_timer_change,
+            unit=" min",
+            integer=True
+        )
+        frame.pack(pady=2)
+        self._sliders["timer"] = slider
+
+    def _on_blend_change(self, changed_label, value):
+        white_v = self._sliders["white"].get()
+        pink_v = self._sliders["pink"].get()
+        brown_v = self._sliders["brown"].get()
+        self.player.set_blend(white_v, pink_v, brown_v)
+
+    def on_volume(self, value):
+        self.player.set_volume(value)
+
+    def _on_timer_change(self, minutes):
+        self.player.set_timer(int(minutes) * 60 if minutes > 0 else None)
+
+    def _on_play(self):
+        self.player.play()
+
+    def _on_stop(self):
+        self.player.stop()
+
+    def _on_preset_selected(self, name):
+        if name == no_preset_saved:
+            return None
+        presets = load()
+        if name not in presets:
+            return None
+        data = presets[name]
+        self._sliders[white].set(data[white])
+        self._sliders[pink].set(data[pink])
+        self._sliders[brown].set(data[brown])
+        self._sliders["volume"].set(data["volume"])
+        self._sliders["timer"].set(data["timer"])
+        self.player.set_blend(data[white], data[pink], data[brown])
+        self.player.set_volume(data[volume_tx])
+        self.player.set_timer(data[timer_tx] * 60 if data[timer_tx] > 0 else None)
+        return None
+
+    def _save_preset(self):
+        dialog = ctk.CTkInputDialog(text="Name your preset:", title="Save Preset")
+        name = dialog.get_input()
+        if not name:
+            return
+        data = {
+            "white": self._sliders["white"].get(),
+            "pink": self._sliders["pink"].get(),
+            "brown": self._sliders["brown"].get(),
+            "volume": self._sliders["volume"].get(),
+            "timer": self._sliders["timer"].get()
+        }
+        success, msg = save(name, data)
+        messagebox.showinfo("Preset", msg)
+        if success:
+            presets = load()
+            self.dropdown.configure(values=list(presets.keys()))
+
+    def _delete_preset(self):
+        name = self.dropdown.get()
+        if name == no_preset_saved:
+            return
+        success, msg = delete(name)
+        messagebox.showinfo("Preset", msg)
+        if success:
+            presets = load()
+            names = list(presets.keys()) or [no_preset_saved]
+            self.dropdown.configure(values=names)
+            self.dropdown.set(names[0])
+
+    def _on_close(self):
+        self.player.stop()
+        self.destroy()
+
+    def mainloop(self):
+        super().mainloop()
+
+
+def main():
+    app = Dashboard()
+    app.mainloop()
+
+
+if __name__ == "__main__":
+    main()

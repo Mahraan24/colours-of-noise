@@ -1,3 +1,3 @@
 numpy
 sounddevice
-streamlit
+customtkinter
