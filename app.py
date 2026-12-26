@@ -20,6 +20,9 @@ class Dashboard(ctk.CTk):
         self.player = NoisePlayer()
         self._sliders = {}
 
+        self.preset_frame = None
+        self.dropdown = None
+
         self._build()
         # stop audio when the window is closed
         self.protocol("WM_DELETE_WINDOW", self._on_close)
@@ -35,13 +38,29 @@ class Dashboard(ctk.CTk):
 
         make_divider(self)
 
-        preset_frame = ctk.CTkFrame(self, fg_color="transparent")
-        preset_frame.pack(pady=10)
+        self._build_preset_section()
+
+        make_play_button(self, self._on_play, self._on_stop).pack(pady=12)
+
+        # close warning label
+        ctk.CTkLabel(
+            self,
+            text="Closing this window stops the audio.",
+            font=FONT_SM,
+            text_color=TEXT_DIM
+        ).pack(pady=(8, 12))
+
+    def _build_preset_section(self):
+        if self.preset_frame is not None:
+            self.preset_frame.destroy()
+
+        self.preset_frame = ctk.CTkFrame(self, fg_color="transparent")
+        self.preset_frame.pack(pady=10)
 
         presets = load()
         names = list(presets.keys()) or [no_preset_saved]
         self.dropdown = ctk.CTkOptionMenu(
-            preset_frame,
+            self.preset_frame,
             values=names,
             command=self._on_preset_selected,
             width=200,
@@ -53,24 +72,14 @@ class Dashboard(ctk.CTk):
         self.dropdown.pack(side="left", padx=6)
 
         ctk.CTkButton(
-            preset_frame, text=preset_saved, command=self._save_preset,
+            self.preset_frame, text=preset_saved, command=self._save_preset,
             fg_color=SURFACE, hover_color=ACCENT, text_color=TEXT, width=120
         ).pack(side="left", padx=6)
 
         ctk.CTkButton(
-            preset_frame, text=preset_delete, command=self._delete_preset,
+            self.preset_frame, text=preset_delete, command=self._delete_preset,
             fg_color=RED, hover_color="#A00000", text_color="white", width=120
         ).pack(side="left", padx=6)
-
-        make_play_button(self, self._on_play, self._on_stop).pack(pady=12)
-
-        # close warning label
-        ctk.CTkLabel(
-            self,
-            text="Closing this window stops the audio.",
-            font=FONT_SM,
-            text_color=TEXT_DIM
-        ).pack(pady=(8, 12))
 
     def _create_noise_section(self):
         make_section_label(self, blend)
@@ -157,8 +166,8 @@ class Dashboard(ctk.CTk):
         success, msg = save(name, data)
         messagebox.showinfo("Preset", msg)
         if success:
-            presets = load()
-            self.dropdown.configure(values=list(presets.keys()))
+            self._build_preset_section()
+            self.dropdown.set(name)
 
     def _delete_preset(self):
         name = self.dropdown.get()
@@ -167,10 +176,7 @@ class Dashboard(ctk.CTk):
         success, msg = delete(name)
         messagebox.showinfo("Preset", msg)
         if success:
-            presets = load()
-            names = list(presets.keys()) or [no_preset_saved]
-            self.dropdown.configure(values=names)
-            self.dropdown.set(names[0])
+            self._build_preset_section()
 
     def _on_close(self):
         self.player.stop()
